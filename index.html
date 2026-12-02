@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>GitPages Resolver — GitHub to live URL</title>
+<script>document.documentElement.classList.add('js')</script>
+<style>
+:root{
+  --ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1);
+  --bg:#f6f8fa;--card:rgba(255,255,255,.66);--edge:rgba(255,255,255,.9);--line:rgba(31,35,40,.15);
+  --text:#1f2328;--muted:#59636e;--pri:#1f883d;--on-pri:#fff;--pri-c:#dafbe1;--on-pri-c:#116329;--acc:#0969da;
+  --field:rgba(255,255,255,.85);--well:rgba(175,184,193,.2);--err:#cf222e;--err-c:rgba(207,34,46,.09);--ok:#1a7f37;
+  --o1:rgba(46,160,67,.3);--o2:rgba(9,105,218,.2);--o3:rgba(130,80,223,.22);
+  --shadow:0 34px 60px -28px rgba(31,35,40,.32);
+  --sans:system-ui,-apple-system,"Segoe UI Variable Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"Cascadia Code",Menlo,Consolas,"Roboto Mono",monospace;
+  color-scheme:light;box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d1117;--card:rgba(22,27,34,.62);--edge:rgba(240,246,252,.1);--line:rgba(240,246,252,.13);
+  --text:#e6edf3;--muted:#8b949e;--pri:#238636;--on-pri:#fff;--pri-c:#12351f;--on-pri-c:#7ee787;--acc:#58a6ff;
+  --field:rgba(1,4,9,.6);--well:rgba(110,118,129,.13);--err:#ff7b72;--err-c:rgba(248,81,73,.14);--ok:#3fb950;
+  --o1:rgba(46,160,67,.3);--o2:rgba(56,139,253,.26);--o3:rgba(163,113,247,.24);
+  --shadow:0 34px 60px -22px rgba(0,0,0,.75);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1117;--card:rgba(22,27,34,.62);--edge:rgba(240,246,252,.1);--line:rgba(240,246,252,.13);
+  --text:#e6edf3;--muted:#8b949e;--pri:#238636;--on-pri:#fff;--pri-c:#12351f;--on-pri-c:#7ee787;--acc:#58a6ff;
+  --field:rgba(1,4,9,.6);--well:rgba(110,118,129,.13);--err:#ff7b72;--err-c:rgba(248,81,73,.14);--ok:#3fb950;
+  --o1:rgba(46,160,67,.3);--o2:rgba(56,139,253,.26);--o3:rgba(163,113,247,.24);
+  --shadow:0 34px 60px -22px rgba(0,0,0,.75);color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html{background:var(--bg);scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  display:grid;place-items:center;padding:clamp(14px,3vw,28px);font:400 15.5px/1.5 var(--sans);color:var(--text);
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+h1,h2,p,dl,dd{margin:0}
+
+.ambient{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.orb{position:absolute;border-radius:50%;will-change:transform}
+.orb:nth-child(1){width:min(70vw,620px);aspect-ratio:1;top:-14%;left:-14%;background:radial-gradient(circle,var(--o1),transparent 68%);animation:d1 20s ease-in-out infinite alternate}
+.orb:nth-child(2){width:min(64vw,560px);aspect-ratio:1;bottom:-16%;right:-14%;background:radial-gradient(circle,var(--o2),transparent 68%);animation:d2 24s ease-in-out infinite alternate}
+.orb:nth-child(3){width:min(44vw,380px);aspect-ratio:1;top:46%;left:50%;background:radial-gradient(circle,var(--o3),transparent 68%);animation:d3 28s ease-in-out infinite alternate}
+@keyframes d1{to{transform:translate(7vw,6vh) scale(1.1)}}
+@keyframes d2{to{transform:translate(-7vw,-6vh) scale(1.12)}}
+@keyframes d3{to{transform:translate(-9vw,7vh) scale(1.16)}}
+
+.js .rise{opacity:0;transform:translateY(16px)}
+.ready .rise{opacity:1;transform:none;transition:opacity .9s var(--ease),transform .9s var(--ease);transition-delay:calc(var(--i,0)*80ms)}
+
+.wrap{width:min(100%,560px)}
+.card{padding:clamp(20px,4.4vw,32px);border-radius:32px;background:var(--card);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);
+  box-shadow:var(--shadow),inset 0 1px 0 var(--edge)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.card{background:var(--bg)}}
+header{display:flex;align-items:center;gap:16px;margin-bottom:24px}
+.logo{flex:none;width:58px;height:58px;display:grid;place-items:center;background:var(--pri-c);color:var(--on-pri-c);
+  border-radius:38% 62% 55% 45%/48% 40% 60% 52%;animation:morph 9s ease-in-out infinite alternate}
+@keyframes morph{50%{border-radius:58% 42% 38% 62%/42% 58% 42% 58%}100%{border-radius:46% 54% 64% 36%/60% 44% 56% 40%}}
+h1{font-size:clamp(24px,6.4vw,30px);line-height:1.1;font-weight:800;letter-spacing:-.03em}
+header p{margin-top:4px;font-size:14px;line-height:1.4;color:var(--muted)}
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.lbl{display:block;margin:0 2px 8px;font-size:13px;font-weight:650;letter-spacing:.01em;color:var(--muted)}
+
+.field{display:flex;align-items:center;border-radius:20px;background:var(--field);border:1.5px solid var(--line);
+  transition:border-color .3s var(--ease),box-shadow .3s var(--ease)}
+.field:focus-within{border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 22%,transparent)}
+.field.bad{border-color:var(--err);box-shadow:0 0 0 4px var(--err-c);animation:nudge .42s var(--ease)}
+@keyframes nudge{20%{transform:translateX(-6px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}}
+.field input{flex:1;min-width:0;height:58px;padding:0 4px 0 18px;border:0;outline:0;background:none;
+  color:var(--text);caret-color:var(--ok);font:500 15px var(--mono);text-overflow:ellipsis}
+.icon-btn{flex:none;width:46px;height:46px;margin-right:6px;display:grid;place-items:center;border:0;border-radius:50%;
+  background:none;color:var(--muted);cursor:pointer;transition:transform .3s var(--spring),color .2s}
+.icon-btn:hover{color:var(--acc)}.icon-btn:active{transform:scale(.86)}.icon-btn[hidden]{display:none}
+.hint{margin:8px 2px 0;font-size:12.5px;color:var(--muted)}
+
+.panel{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-6px);
+  transition:grid-template-rows .45s var(--ease),opacity .35s var(--ease),transform .45s var(--ease)}
+.panel.is-open{grid-template-rows:1fr;opacity:1;transform:none}
+.panel>div{overflow:hidden;min-height:0}
+.err{margin-top:12px;display:flex;gap:10px;align-items:flex-start;padding:13px 15px;border-radius:18px;
+  background:var(--err-c);color:var(--err);font-size:14px;line-height:1.45}
+.err .ic{width:20px;height:20px;margin-top:1px}
+
+.btn{position:relative;overflow:hidden;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  height:56px;padding:0 22px;border:0;border-radius:999px;font-weight:650;font-size:15.5px;cursor:pointer;user-select:none;-webkit-user-select:none;
+  transition:transform .35s var(--spring),box-shadow .3s var(--ease),opacity .35s}
+.btn::after{content:"";position:absolute;inset:0;background:currentColor;opacity:0;pointer-events:none;transition:opacity .2s}
+.btn:hover::after{opacity:.09}.btn:active::after{opacity:.16}.btn:active{transform:scale(.97)}
+.btn:disabled{pointer-events:none;opacity:.42}
+.btn-fill{width:100%;margin-top:16px;background:var(--pri);color:var(--on-pri);box-shadow:0 14px 26px -12px color-mix(in srgb,var(--pri) 80%,transparent)}
+.btn-fill .ic{transition:transform .4s var(--spring)}.btn-fill:hover .ic{transform:translateX(4px)}
+.btn-tone,.btn-line{height:50px;font-size:14.5px;padding:0 14px}
+.btn-tone{background:var(--pri-c);color:var(--on-pri-c)}
+.btn-line{background:none;color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn-tone.is-copied,.btn-tone.is-copied:disabled{color:var(--ok);opacity:1}
+.btn-tone.is-copied::before{content:"";position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--ok) 26%,transparent);transform-origin:left;animation:sweep .75s linear forwards}
+@keyframes sweep{from{transform:scaleX(0)}}
+
+/* result area is always on screen; it wakes up when a URL resolves */
+.out{margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.top .lbl{margin:0}
+.st{display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 11px;border-radius:999px;background:var(--well);color:var(--muted);
+  font-size:12px;font-weight:700;transition:background .4s,color .4s}
+.st i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.on .st{background:color-mix(in srgb,var(--ok) 17%,transparent);color:var(--ok)}
+.on .st i{animation:pulse 2s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 55%,transparent)}80%,100%{box-shadow:0 0 0 8px transparent}}
+.url{min-height:84px;display:flex;align-items:center;padding:15px 17px;border-radius:20px;background:var(--well);border:1px solid var(--line);
+  font:400 15px/1.7 var(--mono);overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.url:empty::before{content:attr(data-ph);color:var(--muted);font:400 14.5px var(--sans);user-select:none}
+.url .p{color:var(--muted)}
+.url .h{color:var(--acc);font-weight:600}
+.swap{animation:swap .55s var(--ease)}
+@keyframes swap{from{opacity:0;transform:translateY(8px)}}
+.meta{margin:12px 0 16px;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.meta div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:11px 16px}
+.meta div+div{border-top:1px solid var(--line)}
+.meta dt{flex:none;font-size:13px;color:var(--muted)}
+.meta dd{min-width:0;font:600 13.5px var(--mono);text-align:right;overflow-wrap:anywhere}
+.meta dd:empty::before{content:"—";color:var(--muted);font-weight:400}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.note{margin:14px 2px 0;font-size:12.5px;color:var(--muted);text-align:center}
+
+.privacy{display:flex;align-items:center;justify-content:center;gap:9px;margin:18px 8px 0;text-align:center;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.privacy .ic{width:17px;height:17px}
+.ns{margin:0 0 16px;color:var(--err);font-size:13.5px}
+
+:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 70%,transparent);outline-offset:2px}
+.field input:focus-visible{outline:0}
+@media (pointer:coarse){.field input{font-size:16px}}
+@media (max-width:440px){.row{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}
+  .js .rise{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+</defs></svg>
+
+<div class="ambient" aria-hidden="true"><div class="orb"></div><div class="orb"></div><div class="orb"></div></div>
+
+<main class="wrap">
+  <section class="card rise" style="--i:0">
+    <noscript><p class="ns">GitPages Resolver needs JavaScript to turn a repository URL into its live address.</p></noscript>
+    <header class="rise" style="--i:1">
+      <div class="logo" aria-hidden="true"><svg class="ic"><use href="#i-globe"/></svg></div>
+      <div>
+        <h1>GitPages Resolver</h1>
+        <p>Turn a GitHub repository URL into its live GitHub Pages address</p>
+      </div>
+    </header>
+
+    <form id="f" class="rise" style="--i:2" novalidate autocomplete="off">
+      <label class="lbl" for="in">GitHub repository URL</label>
+      <div class="field" id="fld">
+        <input id="in" type="url" inputmode="url" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go" data-lpignore="true" data-1p-ignore aria-describedby="hint errT">
+        <button type="button" class="icon-btn" id="paste" aria-label="Paste from clipboard"><svg class="ic"><use href="#i-paste"/></svg></button>
+        <button type="button" class="icon-btn" id="clear" aria-label="Clear" hidden><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+      <p class="hint" id="hint">Paste a link, or just github.com/user/repo. SSH clone links work too.</p>
+      <div class="panel" id="err" inert><div><div class="err" role="alert"><svg class="ic"><use href="#i-alert"/></svg><span id="errT"></span></div></div></div>
+      <button id="go" class="btn btn-fill" type="submit"><span>Get live URL</span><svg class="ic"><use href="#i-arrow"/></svg></button>
+    </form>
+
+    <div class="out rise" style="--i:3" id="out" aria-live="polite">
+      <div class="top"><span class="lbl">Live GitHub Pages URL</span><span class="st"><i></i><span id="stT">Waiting</span></span></div>
+      <p class="url" id="url" data-ph="Your live link will appear here…"></p>
+      <dl class="meta" id="meta">
+        <div><dt>Owner</dt><dd id="mO"></dd></div>
+        <div><dt>Repository</dt><dd id="mR"></dd></div>
+        <div><dt>Site type</dt><dd id="mT"></dd></div>
+      </dl>
+      <div class="row">
+        <button id="copy" type="button" class="btn btn-tone" disabled><svg class="ic"><use id="copyI" href="#i-copy"/></svg><span id="copyT">Copy URL</span></button>
+        <button id="open" type="button" class="btn btn-line" disabled><svg class="ic"><use href="#i-open"/></svg><span>Open in browser</span></button>
+      </div>
+      <p class="note">Heads up: copying or opening wipes the slate clean.</p>
+    </div>
+
+  </section>
+  <p class="privacy rise" style="--i:5"><svg class="ic"><use href="#i-lock"/></svg>Runs entirely in your browser. No third-party requests. Nothing you enter is sent, saved, or logged.</p>
+</main>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const form=$('f'),inp=$('in'),fld=$('fld'),err=$('err'),errT=$('errT'),out=$('out'),stT=$('stT'),urlEl=$('url'),meta=$('meta'),
+  mO=$('mO'),mR=$('mR'),mT=$('mT'),copyB=$('copy'),copyT=$('copyT'),copyI=$('copyI'),openB=$('open'),pasteB=$('paste'),clearB=$('clear');
+const fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
+let live='',timer=0;
+
+/* GitHub top-level paths that are pages, not users/orgs */
+const RESERVED=new Set('about account apps codespaces collections contact enterprise events explore features issues join login logout marketplace new notifications orgs organizations pricing pulls readme search security sessions settings site sponsors stars topics trending users watching'.split(' '));
+
+/* Friendly input: accept github.com/user/repo without a scheme, and SSH clone links. Everything else goes through the strict check. */
+function normalize(raw){
+  const s=raw.trim();
+  const ssh=s.match(/^(?:ssh:\/\/)?git@github\.com[:/](.+)$/i);
+  if(ssh)return 'https://github.com/'+ssh[1];
+  if(!/^[a-z][a-z\d+.-]*:\/\//i.test(s)&&/^(www\.)?github\.com(\/|$)/i.test(s))return 'https://'+s;
+  return s;
+}
+
+/* Strictly parses a GitHub repository URL; returns the GitHub Pages URL, or null if it isn't one. */
+function resolve(raw){
+  const t=normalize(raw);
+  if(!t)return null;
+  let u;try{u=new URL(t)}catch{return null}
+  if(u.protocol!=='http:'&&u.protocol!=='https:')return null;
+  const h=u.hostname.toLowerCase();
+  if(h!=='github.com'&&h!=='www.github.com')return null;
+  const seg=u.pathname.split('/').filter(Boolean);
+  if(seg.length<2)return null;
+  const owner=seg[0];let repo=seg[1];
+  if(repo.toLowerCase().endsWith('.git'))repo=repo.slice(0,-4);
+  if(!owner||!repo||repo==='.'||repo==='..')return null;
+  if(RESERVED.has(owner.toLowerCase())||!/^[a-z\d][a-z\d-]{0,38}$/i.test(owner)||!/^[\w.-]+$/.test(repo))return null;
+  const o=owner.toLowerCase(),root=repo.toLowerCase()===o+'.github.io';
+  return{owner,repo,root,url:root?`https://${o}.github.io/`:`https://${o}.github.io/${repo}/`};
+}
+
+const setOpen=(el,on)=>{el.classList.toggle('is-open',on);el.inert=!on};
+const sync=()=>{const v=!!inp.value;fld.classList.toggle('has-value',v);pasteB.hidden=v;clearB.hidden=!v};
+const resetCopy=()=>{copyT.textContent='Copy URL';copyI.setAttribute('href','#i-copy');copyB.classList.remove('is-copied')};
+const replay=e=>{e.classList.remove('swap');void e.offsetWidth;e.classList.add('swap')};
+
+/* Result area: r = resolved site, or null for the waiting state */
+function setOut(r){
+  out.classList.toggle('on',!!r);
+  copyB.disabled=openB.disabled=!r;
+  stT.textContent=r?'Ready':'Waiting';
+  if(!r)return;
+  const u=new URL(r.url),w=document.createElement('span'),sch=document.createElement('span'),host=document.createElement('span');
+  sch.className='p';sch.textContent=u.protocol+'//';host.className='h';host.textContent=u.host;
+  w.append(sch,host,u.pathname);urlEl.textContent='';urlEl.append(w);
+  mO.textContent=r.owner;mR.textContent=r.repo;mT.textContent=r.root?'User / org site':'Project site';
+  resetCopy();replay(urlEl);replay(meta);
+}
+
+function showError(msg){
+  errT.textContent=msg;
+  fld.classList.remove('bad');void fld.offsetWidth;fld.classList.add('bad');
+  inp.setAttribute('aria-invalid','true');
+  setOpen(err,true);setOut(null);live='';
+}
+function hideError(){fld.classList.remove('bad');inp.removeAttribute('aria-invalid');setOpen(err,false)}
+
+function showResult(r){hideError();live=r.url;setOut(r)}
+
+/* Privacy: nothing is stored anywhere. Wipe field, result text, error text and any selection, also on tab close and back/forward restores. */
+function wipe(){
+  inp.value='';live='';
+  try{getSelection().removeAllRanges()}catch{}
+  setTimeout(()=>{
+    if(live)return;
+    urlEl.textContent='';mO.textContent=mR.textContent=mT.textContent='';resetCopy();
+    if(!err.classList.contains('is-open'))errT.textContent='';
+  },600);
+}
+addEventListener('pagehide',wipe);
+addEventListener('pageshow',e=>{if(e.persisted){setOut(null);hideError();wipe();sync()}});
+
+/* Back to the clean initial state */
+function resetApp(){
+  clearTimeout(timer);timer=0;
+  setOut(null);hideError();
+  wipe();sync();
+  if(fine)inp.focus({preventScroll:true});
+}
+
+function submit(){
+  const raw=inp.value;
+  if(!raw.trim())return showError('Please paste a GitHub repository URL before resolving.');
+  const r=resolve(raw);
+  if(!r)return showError('Invalid GitHub repository URL. Expected format: https://github.com/username/repository');
+  showResult(r);
+}
+
+/* Clipboard that reports honestly whether it worked */
+async function copyText(text){
+  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);return true}}catch{}
+  const ta=document.createElement('textarea');
+  ta.value=text;ta.setAttribute('readonly','');
+  ta.style.cssText='position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+  document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,text.length);
+  let ok=false;try{ok=document.execCommand('copy')}catch{}
+  document.body.removeChild(ta);return ok;
+}
+
+inp.addEventListener('input',()=>{
+  sync();hideError();
+  if(live){const r=resolve(inp.value);if(!r||r.url!==live){setOut(null);live=''}}
+});
+inp.addEventListener('paste',()=>setTimeout(()=>{if(resolve(inp.value))submit()},0));
+inp.addEventListener('keydown',e=>{if(e.key==='Escape'&&(inp.value||live)){e.preventDefault();resetApp()}});
+form.addEventListener('submit',e=>{e.preventDefault();submit()});
+
+pasteB.addEventListener('click',async()=>{
+  try{inp.value=(await navigator.clipboard.readText()).trim();sync();submit()}
+  catch{showError('Couldn’t read your clipboard. Press Ctrl/⌘+V in the field instead.');inp.focus()}
+});
+clearB.addEventListener('click',()=>{resetApp();inp.focus()});
+
+/* Copy, then auto-reset */
+copyB.addEventListener('click',async()=>{
+  if(!live)return;
+  copyB.disabled=openB.disabled=true;
+  if(await copyText(live)){
+    copyT.textContent='Copied!';copyI.setAttribute('href','#i-check');copyB.classList.add('is-copied');
+    timer=setTimeout(resetApp,750);
+  }else{
+    copyB.disabled=openB.disabled=false;copyT.textContent='Press Ctrl/⌘+C';
+    const r=document.createRange();r.selectNodeContents(urlEl);
+    const s=getSelection();s.removeAllRanges();s.addRange(r);
+  }
+});
+
+/* Open, then auto-reset */
+openB.addEventListener('click',()=>{
+  if(!live)return;
+  window.open(live,'_blank','noopener,noreferrer');
+  resetApp();
+});
+
+/* First load: system fonts only, so there is nothing to wait for. Reveal once, on the first painted frame. */
+sync();
+requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  document.documentElement.classList.add('ready');
+  if(fine)inp.focus({preventScroll:true});
+}));
+})();
+</script>
+</body>
+</html>
